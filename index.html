@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cyber Guardian Puzzle</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+
+body{
+    min-height:100vh;
+    background:linear-gradient(135deg,#020617,#0f172a);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    color:white;
+}
+
+h1{
+    color:#00d4ff;
+    margin-bottom:15px;
+    text-shadow:0 0 15px #00d4ff;
+}
+
+.info{
+    display:flex;
+    gap:25px;
+    margin-bottom:20px;
+    font-size:18px;
+    font-weight:bold;
+}
+
+#puzzle{
+    width:600px;
+    height:400px;
+
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    grid-template-rows:repeat(2,1fr);
+
+    border:4px solid #00d4ff;
+    box-shadow:0 0 25px #00d4ff;
+}
+
+.tile{
+    border:1px solid rgba(255,255,255,.15);
+    cursor:pointer;
+    transition:.2s;
+}
+
+.tile:hover{
+    transform:scale(.98);
+}
+
+.empty{
+    background:#081120;
+}
+
+button{
+    margin-top:20px;
+    padding:12px 25px;
+    border:none;
+    border-radius:8px;
+    background:#00d4ff;
+    color:black;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+button:hover{
+    transform:scale(1.05);
+}
+
+#victory{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.9);
+    justify-content:center;
+    align-items:center;
+}
+
+.card{
+    background:#0f172a;
+    border:2px solid #00d4ff;
+    border-radius:15px;
+    padding:30px;
+    text-align:center;
+    max-width:500px;
+}
+
+.card h2{
+    color:#00ff88;
+    margin-bottom:15px;
+}
+
+@media(max-width:700px){
+
+    #puzzle{
+        width:300px;
+        height:200px;
+    }
+
+}
+
+</style>
+</head>
+<body>
+
+<h1>🛡️ Cyber Guardian Puzzle</h1>
+
+<div class="info">
+    <div>Movimientos: <span id="moves">0</span></div>
+    <div>Tiempo: <span id="timer">0</span>s</div>
+</div>
+
+<div id="puzzle"></div>
+
+<button onclick="shuffle()">🔀 Mezclar</button>
+
+<div id="victory">
+    <div class="card">
+        <h2>🎉 ¡Felicitaciones!</h2>
+
+        <p>
+            Has completado el rompecabezas.
+        </p>
+
+        <br>
+
+        <p>
+            🔑 Nunca compartas tus contraseñas.<br>
+            👨‍👩‍👧 Consulta a un adulto si algo te parece extraño.<br>
+            🌐 Navega siempre de forma segura.
+        </p>
+
+        <br>
+
+        <button onclick="location.reload()">
+            Jugar nuevamente
+        </button>
+    </div>
+</div>
+
+<script>
+
+const puzzle = document.getElementById("puzzle");
+const movesText = document.getElementById("moves");
+const timerText = document.getElementById("timer");
+
+const cols = 3;
+const rows = 2;
+
+const total = 6;
+const emptyPiece = 5;
+
+let pieces = [];
+let moves = 0;
+let seconds = 0;
+let timer;
+
+for(let i=0;i<total;i++){
+    pieces.push(i);
+}
+
+function startTimer(){
+
+    clearInterval(timer);
+
+    timer = setInterval(()=>{
+        seconds++;
+        timerText.textContent = seconds;
+    },1000);
+
+}
+
+function render(){
+
+    puzzle.innerHTML="";
+
+    pieces.forEach((value,index)=>{
+
+        const tile = document.createElement("div");
+
+        if(value === emptyPiece){
+
+            tile.classList.add("empty");
+
+        }else{
+
+            tile.classList.add("tile");
+
+            const row = Math.floor(value / cols);
+            const col = value % cols;
+
+            tile.style.backgroundImage =
+            "url('cyber.jpg')";
+
+            tile.style.backgroundSize =
+            "600px 400px";
+
+            tile.style.backgroundPosition =
+            `-${col*200}px -${row*200}px`;
+
+            tile.draggable = true;
+
+            tile.addEventListener("dragstart",(e)=>{
+                e.dataTransfer.setData(
+                    "text/plain",
+                    index
+                );
+            });
+
+            tile.addEventListener("touchstart",()=>{
+                attemptMove(index);
+            });
+
+        }
+
+        tile.addEventListener("dragover",(e)=>{
+            e.preventDefault();
+        });
+
+        tile.addEventListener("drop",(e)=>{
+
+            e.preventDefault();
+
+            const draggedIndex =
+            parseInt(
+                e.dataTransfer.getData("text/plain")
+            );
+
+            attemptMove(draggedIndex);
+
+        });
+
+        puzzle.appendChild(tile);
+
+    });
+
+}
+
+function attemptMove(index){
+
+    const emptyIndex =
+    pieces.indexOf(emptyPiece);
+
+    const row1 =
+    Math.floor(index / cols);
+
+    const col1 =
+    index % cols;
+
+    const row2 =
+    Math.floor(emptyIndex / cols);
+
+    const col2 =
+    emptyIndex % cols;
+
+    const adjacent =
+    Math.abs(row1-row2) +
+    Math.abs(col1-col2) === 1;
+
+    if(adjacent){
+
+        [pieces[index], pieces[emptyIndex]] =
+        [pieces[emptyIndex], pieces[index]];
+
+        moves++;
+        movesText.textContent = moves;
+
+        render();
+
+        checkWin();
+    }
+
+}
+
+function shuffle(){
+
+    for(let i=0;i<200;i++){
+
+        const emptyIndex =
+        pieces.indexOf(emptyPiece);
+
+        const options=[];
+
+        const row =
+        Math.floor(emptyIndex / cols);
+
+        const col =
+        emptyIndex % cols;
+
+        if(col > 0)
+            options.push(emptyIndex - 1);
+
+        if(col < cols-1)
+            options.push(emptyIndex + 1);
+
+        if(row > 0)
+            options.push(emptyIndex - cols);
+
+        if(row < rows-1)
+            options.push(emptyIndex + cols);
+
+        const randomMove =
+        options[
+            Math.floor(
+                Math.random()*options.length
+            )
+        ];
+
+        [pieces[emptyIndex],
+         pieces[randomMove]]
+        =
+        [pieces[randomMove],
+         pieces[emptyIndex]];
+    }
+
+    moves = 0;
+    seconds = 0;
+
+    movesText.textContent = "0";
+    timerText.textContent = "0";
+
+    startTimer();
+    render();
+
+}
+
+function checkWin(){
+
+    for(let i=0;i<total;i++){
+
+        if(pieces[i] !== i){
+            return;
+        }
+
+    }
+
+    clearInterval(timer);
+
+    document.getElementById("victory")
+    .style.display = "flex";
+}
+
+render();
+shuffle();
+
+</script>
+
+</body>
+</html>
